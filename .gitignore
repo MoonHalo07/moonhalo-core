@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.env
+.venv/
+.pytest_cache/
+
+# 内部红线/发布检查清单，不进公开仓库
+docs/OPEN_SOURCE_BOUNDARY.md
+docs/公开版.md
+docs/私有版.md
