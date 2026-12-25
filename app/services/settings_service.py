@@ -123,3 +123,40 @@ def _override_out(o: RiskOverride) -> dict:
         "risk_level": o.risk_level,
         "created_at": o.created_at.isoformat() if o.created_at else None,
     }
+
+
+# ---------- 危险等级解析（供命令解析与执行共用） ----------
+
+def resolve_risk_level(
+    db: Session, home_id: int, device_id: str, device_type: str, action: str, default_level: str
+) -> str:
+    """解析某设备某动作的最终危险等级。
+
+    优先级：设备级覆盖 > 类型级覆盖 > 服务端默认值。
+    """
+    override = (
+        db.query(RiskOverride)
+        .filter(
+            RiskOverride.home_id == home_id,
+            RiskOverride.device_id == device_id,
+            RiskOverride.action == action,
+        )
+        .first()
+    )
+    if override is not None:
+        return override.risk_level
+
+    override = (
+        db.query(RiskOverride)
+        .filter(
+            RiskOverride.home_id == home_id,
+            RiskOverride.device_id == "",
+            RiskOverride.device_type == device_type,
+            RiskOverride.action == action,
+        )
+        .first()
+    )
+    if override is not None:
+        return override.risk_level
+
+    return default_level

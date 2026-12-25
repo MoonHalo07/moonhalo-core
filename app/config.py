@@ -23,6 +23,11 @@ class Settings(BaseSettings):
     ha_base_url: str = ""
     ha_token: str = ""
 
+    # AI 接入（W3，OpenAI 兼容）
+    model_base_url: str = ""
+    model_api_key: str = ""
+    model_name: str = "deepseek-chat"
+
     # 冻结参数（W1 确认值）
     confirm_timeout_seconds: int = 60
     device_exec_timeout_seconds: int = 5

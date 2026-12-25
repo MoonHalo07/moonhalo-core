@@ -9,7 +9,7 @@ from fastapi.responses import JSONResponse
 from app.core.errors import AppError
 from app.core.logging import get_logger, setup_logging, trace_id_var
 from app.core.response import ok
-from app.routers import auth, devices, settings, users
+from app.routers import auth, command, devices, settings, users
 
 setup_logging()
 logger = get_logger("app")
@@ -32,6 +32,7 @@ app = FastAPI(
         {"name": "用户", "description": "当前用户信息查询"},
         {"name": "设备", "description": "设备绑定、列表、详情、状态与能力查询、手动控制"},
         {"name": "设置", "description": "用户喜好档案与危险等级覆盖"},
+        {"name": "命令", "description": "自然语言命令解析（AI 管家）"},
     ],
 )
 
@@ -102,6 +103,7 @@ app.include_router(auth.router)
 app.include_router(users.router)
 app.include_router(devices.router)
 app.include_router(settings.router)
+app.include_router(command.router)
 
 
 @app.get("/health", summary="健康检查", description="服务存活探针，无需认证。")
