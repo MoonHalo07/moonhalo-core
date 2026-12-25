@@ -9,16 +9,16 @@ from fastapi.responses import JSONResponse
 from app.core.errors import AppError
 from app.core.logging import get_logger, setup_logging, trace_id_var
 from app.core.response import ok
-from app.routers import auth, devices, users
+from app.routers import auth, devices, settings, users
 
 setup_logging()
 logger = get_logger("app")
 
 app = FastAPI(
     title="智能家居控制底座 API",
-    version="0.1.0",
+    version="0.2.0",
     description=(
-        "模型无关、设备无关的智能家居控制底座（W1 开发者文档）。\n\n"
+        "模型无关、设备无关的智能家居控制底座（开发者预览）。\n\n"
         "**统一成功响应**：`{\"code\": 0, \"trace_id\": \"tr_xxx\", \"data\": {...}}`；\n\n"
         "**统一错误响应**：`{\"code\": \"E1xxx\", \"trace_id\": \"tr_xxx\", \"message\": \"...\", \"detail\": {...}}`。\n\n"
         "所有响应均携带 `X-Trace-Id` 响应头，用于全链路排障。\n\n"
@@ -30,7 +30,8 @@ app = FastAPI(
     openapi_tags=[
         {"name": "认证", "description": "用户注册、登录与访问令牌签发"},
         {"name": "用户", "description": "当前用户信息查询"},
-        {"name": "设备", "description": "设备绑定、列表、详情、状态与能力查询"},
+        {"name": "设备", "description": "设备绑定、列表、详情、状态与能力查询、手动控制"},
+        {"name": "设置", "description": "用户喜好档案与危险等级覆盖"},
     ],
 )
 
@@ -100,6 +101,7 @@ async def unhandled_error_handler(request: Request, exc: Exception):
 app.include_router(auth.router)
 app.include_router(users.router)
 app.include_router(devices.router)
+app.include_router(settings.router)
 
 
 @app.get("/health", summary="健康检查", description="服务存活探针，无需认证。")
