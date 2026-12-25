@@ -7,6 +7,7 @@
 from sqlalchemy.orm import Session
 
 from app.models import Device, DeviceCapability, HomeMember
+from app.services import emergency_service
 from app.services.llm import LLMClient
 from app.services.settings_service import resolve_risk_level
 from app.services.validation import validate_params
@@ -21,6 +22,10 @@ def _needs_confirmation(level: str) -> bool:
 
 
 def process_command(db: Session, member: HomeMember, text: str, llm: LLMClient | None = None) -> dict:
+    # 急停期间 AI 管家停摆
+    if emergency_service.is_emergency_stop(db, member.home_id):
+        return {"parsed": False, "reason": "emergency_stop"}
+
     llm = llm if llm is not None else LLMClient()
 
     # 1. 家庭设备清单（含能力）

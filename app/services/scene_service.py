@@ -4,10 +4,10 @@ from datetime import datetime
 
 from sqlalchemy.orm import Session
 
-from app.core.errors import E1003, E1005, err
+from app.core.errors import E1003, E1005, E1009, err
 from app.models import Device, DeviceCapability, HomeMember, Scene, SceneStep
 from app.schemas.scene import SceneCreateRequest, SceneStepIn, SceneUpdateRequest
-from app.services import action_service
+from app.services import action_service, emergency_service
 from app.services.device_service import get_owned_device
 from app.services.validation import validate_params
 
@@ -111,6 +111,9 @@ def delete_scene(db: Session, member: HomeMember, scene_id: int) -> dict:
 
 def run_scene(db: Session, member: HomeMember, scene_id: int) -> dict:
     """运行场景：逐步骤发起动作，低风险直接执行，高风险转待确认，全程留痕。"""
+    if emergency_service.is_emergency_stop(db, member.home_id):
+        raise err(E1009, "emergency stop active")
+
     scene = _get_owned_scene(db, member, scene_id)
     if not scene.enabled:
         raise err(E1005, "scene is disabled")

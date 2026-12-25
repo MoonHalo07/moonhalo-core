@@ -11,7 +11,7 @@ from app.config import get_settings
 from app.core.errors import AppError
 from app.core.logging import get_logger, setup_logging, trace_id_var
 from app.core.response import ok
-from app.routers import actions, auth, command, devices, scenes, settings, users
+from app.routers import actions, auth, command, devices, emergency, scenes, settings, users
 
 setup_logging()
 logger = get_logger("app")
@@ -50,6 +50,7 @@ app = FastAPI(
         {"name": "命令", "description": "自然语言命令解析（AI 管家）"},
         {"name": "动作", "description": "动作请求、风险确认与操作日志"},
         {"name": "场景", "description": "四大场景编排与定时调度"},
+        {"name": "急停", "description": "紧急停止、恢复与状态查询"},
     ],
     lifespan=lifespan,
 )
@@ -124,6 +125,7 @@ app.include_router(settings.router)
 app.include_router(command.router)
 app.include_router(actions.router)
 app.include_router(scenes.router)
+app.include_router(emergency.router)
 
 
 @app.get("/health", summary="健康检查", description="服务存活探针，无需认证。")

@@ -66,3 +66,19 @@ def deny_action(
     db: Session = Depends(get_db),
 ):
     return ok(action_service.deny_action(db, member, action_id))
+
+
+@router.post(
+    "/{action_id}/rollback",
+    summary="回滚动作",
+    description=(
+        "撤销一条已执行（executed）的动作：执行反向动作恢复原状。"
+        "单向动作（如 return_to_dock）不可回滚。仅 owner/member。"
+    ),
+)
+def rollback_action(
+    action_id: int = Path(description="动作请求 id"),
+    member: HomeMember = Depends(require_roles("owner", "member")),
+    db: Session = Depends(get_db),
+):
+    return ok(action_service.rollback_action(db, member, action_id))
