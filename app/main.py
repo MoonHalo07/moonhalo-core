@@ -1,4 +1,5 @@
 import uuid
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.encoders import jsonable_encoder
@@ -6,13 +7,27 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
+from app.config import get_settings
 from app.core.errors import AppError
 from app.core.logging import get_logger, setup_logging, trace_id_var
 from app.core.response import ok
-from app.routers import actions, auth, command, devices, settings, users
+from app.routers import actions, auth, command, devices, scenes, settings, users
 
 setup_logging()
 logger = get_logger("app")
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    scheduler = None
+    if get_settings().scene_scheduler_enabled:
+        from app.services.scheduler import SceneScheduler
+
+        scheduler = SceneScheduler()
+        scheduler.start()
+    yield
+    if scheduler is not None:
+        scheduler.stop()
 
 app = FastAPI(
     title="智能家居控制底座 API",
@@ -34,7 +49,9 @@ app = FastAPI(
         {"name": "设置", "description": "用户喜好档案与危险等级覆盖"},
         {"name": "命令", "description": "自然语言命令解析（AI 管家）"},
         {"name": "动作", "description": "动作请求、风险确认与操作日志"},
+        {"name": "场景", "description": "四大场景编排与定时调度"},
     ],
+    lifespan=lifespan,
 )
 
 # 开发期放开跨域，供手机浏览器/后续前端直接调用；生产环境应收敛为白名单域名
@@ -106,6 +123,7 @@ app.include_router(devices.router)
 app.include_router(settings.router)
 app.include_router(command.router)
 app.include_router(actions.router)
+app.include_router(scenes.router)
 
 
 @app.get("/health", summary="健康检查", description="服务存活探针，无需认证。")

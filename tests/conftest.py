@@ -3,6 +3,7 @@ import os
 # 必须在导入 app 之前设置，保证 config 缓存使用测试库
 os.environ["DATABASE_URL"] = "sqlite://"
 os.environ["JWT_SECRET"] = "test-secret"
+os.environ["SCENE_SCHEDULER_ENABLED"] = "false"
 
 from types import SimpleNamespace
 

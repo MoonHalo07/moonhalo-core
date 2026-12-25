@@ -5,6 +5,7 @@ from app.models.capability import DeviceCapability
 from app.models.preference import HomePreference
 from app.models.risk_override import RiskOverride
 from app.models.action_log import ActionLog
+from app.models.scene import Scene, SceneStep
 
 __all__ = [
     "User",
@@ -15,4 +16,6 @@ __all__ = [
     "HomePreference",
     "RiskOverride",
     "ActionLog",
+    "Scene",
+    "SceneStep",
 ]

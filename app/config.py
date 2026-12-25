@@ -28,6 +28,13 @@ class Settings(BaseSettings):
     model_api_key: str = ""
     model_name: str = "deepseek-chat"
 
+    # 场景调度（W4）
+    scene_scheduler_enabled: bool = True
+    scene_scheduler_interval_seconds: int = 60
+
+    # 高危动作推送（W5）
+    confirmation_webhook_url: str = ""
+
     # 冻结参数（W1 确认值）
     confirm_timeout_seconds: int = 60
     device_exec_timeout_seconds: int = 5
