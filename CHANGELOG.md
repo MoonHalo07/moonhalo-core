@@ -2,6 +2,22 @@
 
 本项目遵循[语义化版本](https://semver.org/lang/zh-CN/)规范。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [v0.3.0-alpha] - 2026-12-25
+
+### 新增
+
+- **用户喜好档案**（`home_preferences` 表 + 接口）：温度偏好、打扫频率等，存于闸门供 AI 管家读取分析
+- **危险等级覆盖**（`risk_overrides` 表 + 接口）：用户自定义某设备/类型某动作的危险等级，覆盖服务端默认
+- **操作日志**（`action_logs` 表）：每笔动作全程留痕（谁发起、谁确认、结果）
+- **AI 管家命令解析**（`POST /api/v1/command`）：OpenAI 兼容模型 + 工具调用，自然语言 → 结构化动作
+- **风险确认流**（`POST /api/v1/actions` + confirm/deny）：低风险直接执行，高风险（L2+）待用户确认
+
+### 变更
+
+- 危险等级生效规则：设备级覆盖 > 类型级覆盖 > 服务端默认
+- 新增配置项：`MODEL_BASE_URL` / `MODEL_API_KEY` / `MODEL_NAME`
+- `execute_action` 抽为公共执行函数，供手动控制与确认流复用
+
 ## [v0.2.0-alpha] - 2026-12-25
 
 ### 新增

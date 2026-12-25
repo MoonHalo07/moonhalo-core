@@ -2,7 +2,7 @@
 
 一个**模型无关、设备无关**的 AI 智能家居控制底座。模型只负责理解、规划和生成执行建议；核心控制层负责设备连接、权限校验、风险分级、用户确认、执行、日志、回滚和紧急停止。
 
-> ⚠️ **当前版本为开发者预览版（v0.2.0-alpha）**，已接入 MQTT / Home Assistant 适配器、Redis 状态缓存与设备手动控制接口，但仍属开发验证阶段，**不建议在生产环境或真实家庭中部署**。
+> ⚠️ **当前版本为开发者预览版（v0.3.0-alpha）**，已接入 MQTT / Home Assistant 适配器、AI 管家命令解析与风险确认流，但仍属开发验证阶段，**不建议在生产环境或真实家庭中部署**。
 
 ---
 
@@ -30,19 +30,23 @@
 - **Home Assistant 适配器**：通过 HA REST API 读状态、执行动作
 - **Redis 状态缓存**：设备状态快速读取，Redis 不可用时优雅降级
 - **设备手动控制**：`POST /api/v1/devices/{id}/control`，含能力校验、参数校验、状态回读
+- **用户喜好档案**：温度偏好、打扫频率等存于闸门，供 AI 管家读取分析
+- **危险等级覆盖**：用户自定义某设备/类型某动作的危险等级，覆盖服务端默认
+- **AI 管家命令解析**：`POST /api/v1/command`，自然语言 → 结构化动作（OpenAI 兼容模型 + 工具调用）
+- **风险确认流**：`POST /api/v1/actions` + confirm/deny，低风险直接执行，高风险（L2+）待用户确认
+- **操作日志**：每笔动作全程留痕（谁发起、谁确认、结果）
 - `trace_id` 贯穿请求、统一响应结构、统一异常码、JSON 结构化日志
 - 全部可调参数集中在 `app/config.py`，零硬编码
 
-## 3. 未完成能力（规划中，W3+）
+## 3. 未完成能力（规划中，W4+）
 
 以下能力已设计但**尚未实现**，仅作路线图参考：
 
-- 自然语言指令解析与模型工具调用（`POST /api/v1/command`）
 - 多模型配置、路由与故障切换
-- 风险分级执行流、用户确认流、操作日志（`commands` / `device_actions` / `confirmations` / `action_logs` 等表尚未建）
 - 四大场景（起床 / 离家 / 回家 / 睡眠）编排与冲突规则
 - 回滚、重试、幂等、紧急停止、人工接管
 - 断网降级、适配器统一异步化与基类默认超时 / 幂等 / 并发锁实现
+- Web 管理页 / APP（普通用户界面）
 
 ---
 
@@ -94,8 +98,11 @@ curl http://localhost:8000/health
 | `MODEL_TIMEOUT_SECONDS` | `10` | 模型超时（W2） |
 | `MODEL_FAILOVER_THRESHOLD` | `3` | 模型连续失败切换阈值（W2） |
 | `IDEMPOTENCY_WINDOW_SECONDS` | `30` | 幂等窗口（W2） |
+| `MODEL_BASE_URL` | 空 | AI 模型 API 地址（OpenAI 兼容，留空不启用模型） |
+| `MODEL_API_KEY` | 空 | AI 模型 API 密钥 |
+| `MODEL_NAME` | `deepseek-chat` | 模型名 |
 
-> 上述参数为后续模块（模型接入、风险分级、确认流、回滚等）预留；其中 `REDIS_URL`、`MQTT_HOST`、`MQTT_PORT`、`HA_BASE_URL`、`HA_TOKEN` 已在当前版本生效。
+> 其中 `REDIS_URL`、`MQTT_HOST`、`MQTT_PORT`、`HA_BASE_URL`、`HA_TOKEN`、`MODEL_BASE_URL`、`MODEL_API_KEY`、`MODEL_NAME` 已在当前版本生效；其余参数为后续模块（场景、回滚、重试等）预留。
 
 ## 6. 数据库迁移（Alembic）
 
@@ -108,7 +115,7 @@ docker compose exec app alembic downgrade base    # 回滚到空库
 docker compose exec app alembic current           # 查看当前版本
 ```
 
-当前已建 5 张表：`users`、`homes`、`home_members`、`devices`、`device_capabilities`。
+当前已建 8 张表：`users`、`homes`、`home_members`、`devices`、`device_capabilities`、`home_preferences`、`risk_overrides`、`action_logs`。
 
 ## 7. 测试方法
 
@@ -150,6 +157,17 @@ bash scripts/demo.sh
 | GET | `/api/v1/devices/{device_id}/state` | 状态查询（默认实时，`?cached=true` 返回缓存并标记 stale） |
 | GET | `/api/v1/devices/{device_id}/capabilities` | 能力声明 |
 | POST | `/api/v1/devices/{device_id}/control` | 手动控制（owner/member，绕过 AI） |
+| PUT | `/api/v1/settings/preferences` | 新增 / 覆盖喜好档案项 |
+| GET | `/api/v1/settings/preferences` | 查询喜好档案 |
+| DELETE | `/api/v1/settings/preferences/{key}` | 删除喜好档案项 |
+| PUT | `/api/v1/settings/risk-overrides` | 新增 / 覆盖危险等级规则 |
+| GET | `/api/v1/settings/risk-overrides` | 查询危险等级规则 |
+| DELETE | `/api/v1/settings/risk-overrides/{id}` | 删除危险等级规则 |
+| POST | `/api/v1/command` | 自然语言命令解析（AI 管家） |
+| POST | `/api/v1/actions` | 发起动作（低风险直接执行，高风险待确认） |
+| GET | `/api/v1/actions` | 操作日志 / 动作请求列表 |
+| POST | `/api/v1/actions/{id}/confirm` | 确认执行 |
+| POST | `/api/v1/actions/{id}/deny` | 拒绝执行 |
 
 统一响应结构：成功 `{"code":0,"trace_id":"tr_xxx","data":{...}}`；失败 `{"code":"E1xxx","trace_id":"tr_xxx","message":"...","detail":{...}}`。所有响应头携带 `X-Trace-Id`。
 
@@ -191,7 +209,7 @@ registry.register(MyAdapter())
 - Mock 设备状态存于进程内存，服务重启后重置；
 - MQTT / HA 适配器为**同步**实现，真实设备端到端尚未联调，接入真实网关时需改为异步；
 - MQTT 状态回传依赖 `topic_prefix` 末段与 `device_id` 一致的约定，真实网关接入时需再核对；
-- 无模型调用、无场景、无确认流、无日志审计（均属 W3+）；
+- 无多模型路由 / 故障切换、无场景、无回滚重试急停（均属 W4+）；
 - 测试依赖 SQLite 内存库，与生产 PostgreSQL 行为存在少量差异（如约束时机）。
 
 ## 12. 路线图
@@ -199,14 +217,14 @@ registry.register(MyAdapter())
 | 阶段 | 内容 |
 |---|---|
 | v0.1.0-alpha | 项目骨架 + 认证/家庭/权限 + 设备模型与 Mock 适配器（已完成） |
-| v0.2.0-alpha | MQTT / Home Assistant 适配器 + Redis 状态缓存 + 手动控制接口（当前） |
-| W3 | 模型接入 + 工具调用 + 风险分级 + 用户确认流 + 操作日志 |
+| v0.2.0-alpha | MQTT / Home Assistant 适配器 + Redis 状态缓存 + 手动控制接口（已完成） |
+| v0.3.0-alpha | 喜好档案 + 危险等级覆盖 + AI 命令解析 + 风险确认流 + 操作日志（当前） |
 | W4 | 四大场景 + 急停/回滚/重试 + 断网降级 + Web 管理页 / APP |
 | 后续 | 插件化、监控、商业授权（独立于开源仓库） |
 
 ## 13. 开源范围
 
-当前版本公开基础框架、认证、权限、设备模型、Mock / MQTT / Home Assistant 适配器、测试和文档。真实厂商协议、商业模块、客户数据、密钥和部署信息不在本仓库中。
+当前版本公开基础框架、认证、权限、设备模型、Mock / MQTT / Home Assistant 适配器、喜好档案、危险等级、AI 命令解析、风险确认流、测试和文档。真实厂商协议、商业模块、客户数据、密钥和部署信息不在本仓库中。
 
 ## 14. 许可证
 

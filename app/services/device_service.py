@@ -148,7 +148,17 @@ def control_device(
     if not valid:
         raise err(E1005, f"invalid params: {reason}")
 
-    # 3. 执行动作
+    result = execute_action(db, device, action, params)
+    return {
+        "device_id": device.id,
+        "action": action,
+        "success": True,
+        "state": result["state"],
+    }
+
+
+def execute_action(db: Session, device: Device, action: str, params: dict) -> dict:
+    """执行动作并回读状态写缓存（供手动控制与确认流共用）。"""
     adapter = registry.get(device.protocol)
     try:
         result = adapter.execute(device, action, params or {})
@@ -160,7 +170,7 @@ def control_device(
     if not result.success:
         raise err(E5001, f"device execution failed: {result.reason}", {"reason": result.reason})
 
-    # 4. 回读状态，写回 DB 缓存与 Redis 缓存
+    # 回读状态，写回 DB 缓存与 Redis 缓存
     state: dict | None = None
     try:
         state = adapter.get_state(device)
@@ -174,12 +184,7 @@ def control_device(
         # 执行成功但回读失败：仍返回成功，状态标记为未知
         state = None
 
-    return {
-        "device_id": device.id,
-        "action": action,
-        "success": True,
-        "state": state,
-    }
+    return {"success": True, "state": state}
 
 
 def _device_out(device: Device, caps: list[DeviceCapability] | None = None) -> dict:

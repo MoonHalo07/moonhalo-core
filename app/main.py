@@ -9,14 +9,14 @@ from fastapi.responses import JSONResponse
 from app.core.errors import AppError
 from app.core.logging import get_logger, setup_logging, trace_id_var
 from app.core.response import ok
-from app.routers import auth, command, devices, settings, users
+from app.routers import actions, auth, command, devices, settings, users
 
 setup_logging()
 logger = get_logger("app")
 
 app = FastAPI(
     title="智能家居控制底座 API",
-    version="0.2.0",
+    version="0.3.0",
     description=(
         "模型无关、设备无关的智能家居控制底座（开发者预览）。\n\n"
         "**统一成功响应**：`{\"code\": 0, \"trace_id\": \"tr_xxx\", \"data\": {...}}`；\n\n"
@@ -33,6 +33,7 @@ app = FastAPI(
         {"name": "设备", "description": "设备绑定、列表、详情、状态与能力查询、手动控制"},
         {"name": "设置", "description": "用户喜好档案与危险等级覆盖"},
         {"name": "命令", "description": "自然语言命令解析（AI 管家）"},
+        {"name": "动作", "description": "动作请求、风险确认与操作日志"},
     ],
 )
 
@@ -104,6 +105,7 @@ app.include_router(users.router)
 app.include_router(devices.router)
 app.include_router(settings.router)
 app.include_router(command.router)
+app.include_router(actions.router)
 
 
 @app.get("/health", summary="健康检查", description="服务存活探针，无需认证。")
