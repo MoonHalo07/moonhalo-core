@@ -1,6 +1,6 @@
 # 智能家居控制底座（smarthome-core）
 
-> **AI 管家 + 边界闸口**：让 AI 主动伺候你的家，但高危动作永远拦下来、交给你拍板。
+> **AI butler + safety gate** — AI serves your home proactively, but every high-risk action is intercepted and handed back to you.
 
 一个**模型无关、设备无关**的 AI 智能家居控制底座。模型只负责理解、规划和生成执行建议；核心控制层负责设备连接、权限校验、风险分级、用户确认、执行、日志、回滚和紧急停止。
 
@@ -18,7 +18,7 @@
 
 核心原则：**模型负责思考，控制层负责兜底。**
 
-> 用人话说：**AI 是"管家"**（会看天气、时间、你的喜好，主动提议），**底座是"闸口"**（低危放行、高危拦下问你）。我们不跟 AI 比聪明，只把边界写死、把决定权交还给你。
+> In plain words: **AI is the "butler"** (reads weather, time and your preferences, then proposes); **the core is the "gate"** (low-risk auto-runs, high-risk asks you first). We don't compete with AI on intelligence — we only draw the boundary and hand decisions back to you.
 
 ---
 
