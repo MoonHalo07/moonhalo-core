@@ -1,4 +1,4 @@
-"""设备业务逻辑：绑定（含能力自动初始化）、归属校验、状态查询与缓存写回。"""
+"""设备业务逻辑：绑定（含能力自动初始化）、归属校验、状态查询与缓存写回、手动控制。"""
 
 import uuid
 from datetime import datetime, timezone
@@ -6,15 +6,17 @@ from datetime import datetime, timezone
 from sqlalchemy.orm import Session
 
 from app.adapters.base import DeviceOfflineError
-from app.core.errors import E1002, E1003, E1005, E1006, err
+from app.core.errors import E1002, E1003, E1005, E1006, E5001, err
+from app.core.redis import cache_set_state
 from app.models import Device, DeviceCapability, HomeMember
 from app.schemas.device import DeviceBindRequest
 from app.services.adapter_registry import registry
 from app.services.capability_defaults import DEFAULT_CAPABILITIES
+from app.services.validation import validate_params
 
 
 def bind_device(db: Session, member: HomeMember, req: DeviceBindRequest) -> dict:
-    # 不支持的协议直接拒绝（预留 mqtt/ha，W1 仅 mock）
+    # 不支持的协议直接拒绝（支持 mock / mqtt / ha）
     adapter = registry.get(req.protocol)
 
     if req.device_type not in DEFAULT_CAPABILITIES:
@@ -123,6 +125,60 @@ def get_state(db: Session, member: HomeMember, device_id: str, cached: bool) -> 
         "cached": False,
         "stale": False,
         "updated_at": _iso(now),
+    }
+
+
+def control_device(
+    db: Session, member: HomeMember, device_id: str, action: str, params: dict
+) -> dict:
+    """手动控制：绕过 AI，直接经核心控制层执行设备动作（W2）。"""
+    device = get_owned_device(db, member, device_id)
+
+    # 1. action 必须在设备能力声明内
+    cap = (
+        db.query(DeviceCapability)
+        .filter(DeviceCapability.device_id == device.id, DeviceCapability.action == action)
+        .first()
+    )
+    if cap is None:
+        raise err(E1005, f"unsupported action: {action}")
+
+    # 2. 参数须过 params_schema 校验
+    valid, reason = validate_params(cap.params_schema, params)
+    if not valid:
+        raise err(E1005, f"invalid params: {reason}")
+
+    # 3. 执行动作
+    adapter = registry.get(device.protocol)
+    try:
+        result = adapter.execute(device, action, params or {})
+    except DeviceOfflineError:
+        device.online = False
+        db.commit()
+        raise err(E1006, "device offline", {"device_id": device.id})
+
+    if not result.success:
+        raise err(E5001, f"device execution failed: {result.reason}", {"reason": result.reason})
+
+    # 4. 回读状态，写回 DB 缓存与 Redis 缓存
+    state: dict | None = None
+    try:
+        state = adapter.get_state(device)
+        device.online = True
+        device.state_cache = state
+        device.last_seen_at = datetime.now(timezone.utc)
+        db.commit()
+        if state is not None:
+            cache_set_state(device.id, state)
+    except DeviceOfflineError:
+        # 执行成功但回读失败：仍返回成功，状态标记为未知
+        state = None
+
+    return {
+        "device_id": device.id,
+        "action": action,
+        "success": True,
+        "state": state,
     }
 
 

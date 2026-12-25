@@ -5,7 +5,7 @@ from app.core.response import ok
 from app.db import get_db
 from app.deps import get_current_membership, require_roles
 from app.models import HomeMember
-from app.schemas.device import DeviceBindRequest
+from app.schemas.device import DeviceBindRequest, DeviceControlRequest
 from app.services import device_service
 
 router = APIRouter(prefix="/api/v1/devices", tags=["设备"])
@@ -28,7 +28,7 @@ _COMMON_ERRORS = {
     responses={
         401: {"description": "E1001 未认证或令牌过期"},
         403: {"description": "E1007 角色权限不足（guest 不可绑定）"},
-        422: {"description": "E1005 参数校验失败或协议不支持（W1 仅支持 mock）"},
+        422: {"description": "E1005 参数校验失败或协议不支持（支持 mock / mqtt / ha）"},
     },
 )
 def bind_device(
@@ -107,3 +107,28 @@ def device_capabilities(
     db: Session = Depends(get_db),
 ):
     return ok(device_service.get_capabilities(db, member, device_id))
+
+
+@router.post(
+    "/{device_id}/control",
+    summary="手动控制设备",
+    description=(
+        "直接执行设备动作（绕过 AI，仅 owner/member）。"
+        "action 须在设备能力声明内，params 须符合 params_schema。"
+        "执行成功后回读设备状态并写回缓存。"
+    ),
+    responses={
+        **_COMMON_ERRORS,
+        403: {"description": "E1002 越权 / E1007 角色权限不足（guest 不可控制）"},
+        422: {"description": "E1005 动作不支持或参数校验失败"},
+        500: {"description": "E5001 设备执行失败（含 fail_reason）"},
+        503: {"description": "E1006 设备离线"},
+    },
+)
+def control_device(
+    req: DeviceControlRequest,
+    device_id: str = _DEVICE_ID,
+    member: HomeMember = Depends(require_roles("owner", "member")),
+    db: Session = Depends(get_db),
+):
+    return ok(device_service.control_device(db, member, device_id, req.action, req.params))

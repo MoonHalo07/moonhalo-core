@@ -17,6 +17,12 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     jwt_expire_seconds: int = 86400
 
+    # 设备接入（W2）
+    mqtt_host: str = "localhost"
+    mqtt_port: int = 1883
+    ha_base_url: str = ""
+    ha_token: str = ""
+
     # 冻结参数（W1 确认值）
     confirm_timeout_seconds: int = 60
     device_exec_timeout_seconds: int = 5

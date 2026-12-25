@@ -82,7 +82,22 @@ curl -s -w '\nHTTP %{http_code}\n' "$BASE_URL/api/v1/devices/$AC_ID/state" \
 step "10. 不支持的协议应返回 E1005"
 curl -s -w '\nHTTP %{http_code}\n' -X POST "$BASE_URL/api/v1/devices" \
   -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
-  -d '{"name": "未来设备", "device_type": "ac", "protocol": "mqtt"}'
+  -d '{"name": "未来设备", "device_type": "ac", "protocol": "zigbee"}'
+
+step "11. 手动控制：开空调（W2）"
+curl -s -X POST "$BASE_URL/api/v1/devices/$AC_ID/control" \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"action": "turn_on", "params": {}}'
+
+step "12. 手动控制：调温到 26 度（W2，参数过 params_schema 校验）"
+curl -s -X POST "$BASE_URL/api/v1/devices/$AC_ID/control" \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"action": "set_temperature", "params": {"temperature": 26}}'
+
+step "13. 手动控制：非法参数应返回 E1005（越界温度 99）"
+curl -s -w '\nHTTP %{http_code}\n' -X POST "$BASE_URL/api/v1/devices/$AC_ID/control" \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"action": "set_temperature", "params": {"temperature": 99}}'
 
 echo
 echo "===== 演示完成 ====="

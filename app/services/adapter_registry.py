@@ -1,7 +1,9 @@
-"""适配器注册表：按 protocol 路由。新增 mqtt/ha 适配器时只需在此注册，不改核心代码。"""
+"""适配器注册表：按 protocol 路由。新增适配器时只需在此注册，不改核心代码。"""
 
 from app.adapters.base import DeviceAdapter
+from app.adapters.ha import HomeAssistantAdapter
 from app.adapters.mock import MockAdapter
+from app.adapters.mqtt import MqttAdapter
 from app.core.errors import E1005, err
 
 
@@ -28,3 +30,5 @@ class AdapterRegistry:
 
 registry = AdapterRegistry()
 registry.register(MockAdapter())
+registry.register(MqttAdapter())
+registry.register(HomeAssistantAdapter())

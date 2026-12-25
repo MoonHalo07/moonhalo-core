@@ -20,7 +20,7 @@ def test_bind_five_device_types(env, alice, device_type):
 
 
 def test_bind_unsupported_protocol(env, alice):
-    resp = bind_device(env.client, alice, protocol="mqtt")  # W1 未实现 mqtt
+    resp = bind_device(env.client, alice, protocol="zigbee")  # 未实现的协议
     assert resp.status_code == 422
     assert resp.json()["code"] == "E1005"
 

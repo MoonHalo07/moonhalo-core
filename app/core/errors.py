@@ -19,6 +19,7 @@ E1006 = ("E1006", 503)  # 设备离线
 E1007 = ("E1007", 403)  # 角色权限不足
 E1008 = ("E1008", 409)  # 资源冲突（如用户名已存在）
 E5000 = ("E5000", 500)  # 内部错误
+E5001 = ("E5001", 500)  # 设备执行失败（含 fail_reason）
 
 
 def err(code_pair: tuple[str, int], message: str, detail: dict | None = None) -> AppError:
