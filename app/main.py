@@ -6,6 +6,8 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
+from pathlib import Path
 
 from app.config import get_settings
 from app.core.errors import AppError
@@ -31,7 +33,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="智能家居控制底座 API",
-    version="0.5.0",
+    version="0.6.0",
     description=(
         "模型无关、设备无关的智能家居控制底座（开发者预览）。\n\n"
         "**统一成功响应**：`{\"code\": 0, \"trace_id\": \"tr_xxx\", \"data\": {...}}`；\n\n"
@@ -131,4 +133,10 @@ app.include_router(emergency.router)
 @app.get("/health", summary="健康检查", description="服务存活探针，无需认证。")
 def health():
     return ok({"status": "ok"})
+
+
+# 网页管理端（单页应用）：挂载在最后，作为 API 之外的兜底路由
+WEB_DIR = Path(__file__).resolve().parent.parent / "web"
+if WEB_DIR.is_dir():
+    app.mount("/", StaticFiles(directory=str(WEB_DIR), html=True), name="web")
 
