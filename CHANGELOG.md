@@ -2,6 +2,34 @@
 
 本项目遵循[语义化版本](https://semver.org/lang/zh-CN/)规范。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [v0.5.0-alpha] - 2026-12-25
+
+### 新增
+
+- **紧急停止**（`POST /api/v1/emergency/stop` / `resume` / `status`）：家庭级「一键断流」，冻结 AI 管家 / 场景自动操作并取消全部待确认动作；手动控制仍可用
+- **动作回滚**（`POST /api/v1/actions/{id}/rollback`）：撤销已执行动作，执行反向动作恢复原状（开关类直接反向，参数类从执行前状态快照恢复；单向动作不可回滚）
+- **高危动作推送**（`app/services/notifier.py`）：需用户确认时主动通知（Webhook，可配置），失败静默降级不阻断主链路
+
+### 变更
+
+- `homes` 表新增 `emergency_stop` 字段；`action_logs` 表新增回滚相关字段（`state_before` / `rollback_action` / `rollback_params` / `rolled_back` / `rolled_back_at`）
+- 新增错误码 `E1009`（紧急停止已激活）
+- 动作来源扩展 `scene` / `rollback`
+- 新增配置项：`SCENE_SCHEDULER_ENABLED` / `SCENE_SCHEDULER_INTERVAL_SECONDS` / `CONFIRMATION_WEBHOOK_URL`
+
+## [v0.4.0-alpha] - 2026-12-25
+
+### 新增
+
+- **四大场景编排**（`scenes` / `scene_steps` 表 + 接口）：起床 / 离家 / 回家 / 睡眠，创建时可按内置模板自动匹配家庭设备填充步骤
+- **场景运行**（`POST /api/v1/scenes/{id}/run`）：逐步骤发起动作，低风险直接执行，高风险转待确认，全程留痕
+- **定时调度**（`app/services/scheduler.py`）：`trigger=schedule` 的场景到点自动执行，后台线程每分钟检查
+
+### 变更
+
+- 动作来源扩展 `scene`
+- 新增配置项：`SCENE_SCHEDULER_ENABLED` / `SCENE_SCHEDULER_INTERVAL_SECONDS`
+
 ## [v0.3.0-alpha] - 2026-12-25
 
 ### 新增

@@ -31,7 +31,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="智能家居控制底座 API",
-    version="0.3.0",
+    version="0.5.0",
     description=(
         "模型无关、设备无关的智能家居控制底座（开发者预览）。\n\n"
         "**统一成功响应**：`{\"code\": 0, \"trace_id\": \"tr_xxx\", \"data\": {...}}`；\n\n"
